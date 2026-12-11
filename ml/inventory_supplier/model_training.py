@@ -132,14 +132,14 @@ def train_inventory_supplier_model(df: pd.DataFrame, sample_size: int | None = 2
     X = train_df[ALL_FEATURES]
     y = train_df[TARGET_COLUMN]
 
-    entity_column = next(
-        (
-            column
-            for column in ("Supplier_ID", "Product_ID", "Warehouse_ID")
-            if column in train_df.columns and train_df[column].nunique(dropna=False) < len(train_df)
-        ),
-        None,
-    )
+    entity_column = None
+    for column in ("Supplier_ID", "Product_ID", "Warehouse_ID"):
+        if (
+            column in train_df.columns
+            and train_df[column].nunique(dropna=False) < len(train_df)
+        ):
+            entity_column = column
+            break
     splitter_configuration: dict
     if entity_column:
         groups = train_df[entity_column].astype("string").fillna("__missing_entity__")

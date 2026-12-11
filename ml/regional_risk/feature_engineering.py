@@ -82,8 +82,17 @@ def create_regional_risk_features(df: pd.DataFrame, drop_leakage: bool = True) -
         features["is_weekend"] = 0
 
     # Step 2: Ensure uniform naming for order quantities and order financial totals.
-    qty_col = "Total_Units" if "Total_Units" in features.columns else ("Order Item Quantity" if "Order Item Quantity" in features.columns else None)
-    val_col = "Total_Order_Value" if "Total_Order_Value" in features.columns else ("Order Item Total" if "Order Item Total" in features.columns else None)
+    qty_col = None
+    for column in ("Total_Units", "Order Item Quantity"):
+        if column in features.columns:
+            qty_col = column
+            break
+
+    val_col = None
+    for column in ("Total_Order_Value", "Order Item Total"):
+        if column in features.columns:
+            val_col = column
+            break
 
     if qty_col and val_col:
         features["Total_Units"] = pd.to_numeric(features[qty_col], errors="coerce").fillna(1)

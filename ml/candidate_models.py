@@ -113,7 +113,11 @@ def train_regional_risk_xgboost(df: pd.DataFrame, sample_size: int = 30000) -> d
     X = feat_df[RR_ALL].reset_index(drop=True)
     y = feat_df[RR_TARGET].astype(int).reset_index(drop=True)
 
-    date_col = next((c for c in ("Order_Date", "order date (DateOrders)") if c in feat_df.columns), None)
+    date_col = None
+    for column in ("Order_Date", "order date (DateOrders)"):
+        if column in feat_df.columns:
+            date_col = column
+            break
     if date_col:
         dates = pd.to_datetime(feat_df[date_col], errors="coerce")
         order = np.argsort(dates.to_numpy(), kind="stable")

@@ -27,7 +27,7 @@ from config.settings import PROCESSED_DATA_DIR
 from shared.data_loader import load_raw_dataset
 from shared.data_validation import validate_dataframe
 from analytics.regional_risk.cleaning import clean_regional_risk_data, aggregate_orders_level
-from ml.regional_risk.feature_engineering import create_regional_risk_features, LEAKAGE_COLUMNS
+from ml.regional_risk.feature_engineering import create_regional_risk_features
 from ml.regional_risk.model_training import (
     ALL_FEATURES as REGIONAL_FEATURES,
     TARGET_COLUMN as REGIONAL_TARGET,
@@ -85,10 +85,11 @@ def prepare_regional_risk_datasets(
     order_df = aggregate_orders_level(cleaned_df)
 
     # Retain customer grouping column if present in raw data (used for validation splitting only)
-    customer_col = next(
-        (col for col in ("Customer Id", "Order Customer Id") if col in raw_df.columns),
-        None,
-    )
+    customer_col = None
+    for column in ("Customer Id", "Order Customer Id"):
+        if column in raw_df.columns:
+            customer_col = column
+            break
     if customer_col and "Order Id" in order_df.columns and customer_col not in order_df.columns:
         customer_map = raw_df.groupby("Order Id", sort=False)[customer_col].first()
         order_df["Customer Id"] = order_df["Order Id"].map(customer_map)
@@ -110,8 +111,10 @@ def prepare_regional_risk_datasets(
     # Keep only target, model features, and validation tracking columns
     val_cols = [c for c in ["Order Id", "Customer Id", "Order_Date"] if c in model_ready.columns]
     keep_cols = val_cols + REGIONAL_FEATURES + [REGIONAL_TARGET]
-    seen = set()
-    final_cols = [c for c in keep_cols if not (c in seen or seen.add(c))]
+    final_cols = []
+    for column in keep_cols:
+        if column not in final_cols:
+            final_cols.append(column)
     model_ready = model_ready[final_cols]
 
     stats = {
@@ -179,8 +182,10 @@ def prepare_inventory_supplier_datasets(
     # Keep validation entity identifiers (Supplier_ID, Warehouse_ID) plus model features + target
     val_cols = [c for c in ["Supplier_ID", "Warehouse_ID", "Product_ID"] if c in model_ready.columns]
     keep_cols = val_cols + INVENTORY_FEATURES + [INVENTORY_TARGET]
-    seen = set()
-    final_cols = [c for c in keep_cols if not (c in seen or seen.add(c))]
+    final_cols = []
+    for column in keep_cols:
+        if column not in final_cols:
+            final_cols.append(column)
     model_ready = model_ready[final_cols]
 
     stats = {

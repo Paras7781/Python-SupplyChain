@@ -1,27 +1,44 @@
 # SupplyIQ System Architecture
 
-## Overview
-SupplyIQ is a modular supply chain risk management platform featuring:
-1. **Interactive Frontend**: A Streamlit application delivering executive overviews, regional order exploration, inventory monitoring, fuel planning, predictive inference, scenario simulation, report exports, and model governance.
-2. **Machine Learning Pipeline**: Leakage-free Scikit-Learn pipelines serialized as joblib artifacts accompanied by JSON metadata for auditability. Predictions run in-process with the Streamlit application.
+SupplyIQ is a local supply-chain dashboard with a Streamlit frontend and a
+FastAPI backend. The frontend sends HTTP requests to the backend for model
+predictions, fuel estimates, model explanations, and knowledge-base searches.
 
+```text
+┌──────────────────────┐
+│ Streamlit frontend   │
+│ frontend/app.py      │
+│ nine dashboard pages │
+└──────────┬───────────┘
+           │ HTTP on localhost
+┌──────────▼───────────┐
+│ FastAPI backend      │
+│ backend/main.py      │
+└──┬───────────────┬───┘
+   │               │
+┌──▼────────┐  ┌───▼────────────┐
+│ Analytics │  │ ML models      │
+│ and CSVs  │  │ and explainers │
+└───────────┘  └────────────────┘
+   │
+┌──▼─────────────┐
+│ Local RAG      │
+│ FAISS + source │
+│ documents      │
+└────────────────┘
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        Streamlit Frontend                              │
-│ 01 Exec | 02 Regional | 03 Inventory | 04 Fuel | 05 Predict            │
-│ 06 What-If | 07 Reports | 09 Model Trust                               │
-└─────────────────────────────────┬──────────────────────────────────────┘
-                                  │ (In-process model and data services)
-┌─────────────────────────────────▼──────────────────────────────────────┐
-│  Domain Analytics & ML                                                 │
-│  - Regional Risk (RF) | Inventory Demand (HGBR) | Fuel (HGBR)         │
-│  - Leakage Safeguards                                                  │
-└─────────────────────────────────┬──────────────────────────────────────┘
-                                  │
-┌─────────────────────────────────▼──────────────────────────────────────┐
-│                     Immutable Gold Datasets (data/raw/)                │
-│  - DataCoSupplyChainDataset.csv (180k rows, item-level)                │
-│  - Retail_Supply_Chain_Analytics_Dataset.csv (200k rows)               │
-│  - supplyiq_final_dataset_filled_synthetic_fuel_weather.csv (32k rows) │
-└────────────────────────────────────────────────────────────────────────┘
-```
+
+The backend validates request fields and calls the existing analytics, model,
+or RAG functions. Model artifacts remain in `models/`; the model training
+scripts can recreate them. The Streamlit pages read the original datasets for
+source-backed tables and charts. Normal application use does not modify the
+raw CSV files.
+
+The knowledge assistant embeds Markdown sections from `knowledge_base/` with
+Sentence Transformers and retrieves matching sections from the FAISS index in
+`data/processed/rag_index/`. Retrieved answers include their source documents.
+If the vector index is unavailable, the assistant can fall back to keyword
+search.
+
+The fuel dataset and the inventory demand training target contain synthetic
+demonstration values. Their outputs are not validated live operating results.

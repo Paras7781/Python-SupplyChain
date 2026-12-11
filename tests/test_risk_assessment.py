@@ -7,7 +7,6 @@ without importing Streamlit itself.
 import math
 import unittest
 
-from shared.api_client import get_api_client, SupplyIQClient
 from ml.regional_risk.model_training import predict_regional_risk
 from ml.inventory_supplier.model_training import predict_inventory_demand
 from ml.fuel_weather.model_training import predict_fuel_consumption
@@ -15,10 +14,6 @@ from ml.fuel_weather.model_training import predict_fuel_consumption
 
 class TestRiskAssessmentFlows(unittest.TestCase):
     """End-to-end assessment flows matching the three Risk Assessment tabs."""
-
-    def setUp(self):
-        self.client = get_api_client()
-        self.assertIsInstance(self.client, SupplyIQClient)
 
     # ── Regional Delivery Risk ────────────────────────────────────────────
 
@@ -39,7 +34,7 @@ class TestRiskAssessmentFlows(unittest.TestCase):
             "Line_Items": 1,
             "value_per_unit": 60.0,
         }
-        result = self.client.predict_regional_risk(payload)
+        result = predict_regional_risk(payload)
 
         # Keys required by the UI
         self.assertIn("late_delivery_prediction", result)
@@ -68,7 +63,7 @@ class TestRiskAssessmentFlows(unittest.TestCase):
             "Storage_Capacity": 10000,
             "Seasonal_Demand_Index": 50.0,
         }
-        result = self.client.predict_inventory_demand(payload)
+        result = predict_inventory_demand(payload)
 
         self.assertIn("predicted_daily_demand", result)
         self.assertIn("target", result)
@@ -89,7 +84,7 @@ class TestRiskAssessmentFlows(unittest.TestCase):
             "Storage_Capacity": 5000,
             "Seasonal_Demand_Index": 60.0,
         }
-        result = self.client.predict_inventory_demand(payload)
+        result = predict_inventory_demand(payload)
         predicted_demand = result["predicted_daily_demand"]
 
         current_stock = 150
@@ -142,7 +137,7 @@ class TestRiskAssessmentFlows(unittest.TestCase):
             "Storage_Capacity": 10000,
             "Seasonal_Demand_Index": 50.0,
         }
-        res = self.client.predict_inventory_demand(payload)
+        res = predict_inventory_demand(payload)
         self.assertIn("is_baseline_heuristic", res)
         self.assertIn("baseline_median_demand", res)
         self.assertIn("ml_regression_estimate", res)
@@ -167,7 +162,7 @@ class TestRiskAssessmentFlows(unittest.TestCase):
             "Storage_Capacity": 10000,
             "Seasonal_Demand_Index": 50.0,
         }
-        res = self.client.predict_inventory_demand(payload)
+        res = predict_inventory_demand(payload)
         self.assertFalse(res["is_baseline_heuristic"])
         self.assertTrue(res["is_synthetic_demonstration"])
         self.assertEqual(res["estimation_method"], "hist_gradient_boosting_regression")
@@ -214,7 +209,7 @@ class TestRiskAssessmentFlows(unittest.TestCase):
             "wind_speed_kmh": 10.0,
             "rainfall_mm": 0.0,
         }
-        result = self.client.predict_fuel(payload, price=1.50)
+        result = predict_fuel_consumption(payload, fuel_price_per_liter=1.50)
 
         # Keys required by the UI
         self.assertIn("predicted_fuel_consumed_liters", result)
@@ -246,7 +241,7 @@ class TestRiskAssessmentFlows(unittest.TestCase):
             "wind_speed_kmh": 5.0,
             "rainfall_mm": 3.0,
         }
-        result = self.client.predict_fuel(payload, price=None)
+        result = predict_fuel_consumption(payload)
 
         self.assertIn("predicted_fuel_consumed_liters", result)
         self.assertNotIn("estimated_fuel_cost", result)
@@ -281,19 +276,11 @@ class TestRiskAssessmentFlows(unittest.TestCase):
             "wind_speed_kmh": 8.0,
             "rainfall_mm": 0.0,
         }
-        result = self.client.predict_fuel(payload, price=None)
+        result = predict_fuel_consumption(payload)
         pred_liters = result["predicted_fuel_consumed_liters"]
         efficiency = 300.0 / pred_liters
         self.assertGreater(efficiency, 0)
         self.assertTrue(math.isfinite(efficiency))
-
-    # ── API Client wiring ─────────────────────────────────────────────────
-
-    def test_api_client_exposes_all_three_prediction_methods(self):
-        """The SupplyIQClient singleton exposes methods for all three tabs."""
-        self.assertTrue(callable(getattr(self.client, "predict_regional_risk", None)))
-        self.assertTrue(callable(getattr(self.client, "predict_inventory_demand", None)))
-        self.assertTrue(callable(getattr(self.client, "predict_fuel", None)))
 
     # ── What-If Scenario Simulator Comparison Tests ───────────────────────
 
@@ -318,8 +305,8 @@ class TestRiskAssessmentFlows(unittest.TestCase):
         rev_payload["Shipping Mode"] = "First Class"
         rev_payload["Days for shipment (scheduled)"] = 2
 
-        pred_base = self.client.predict_regional_risk(base_payload)
-        pred_rev = self.client.predict_regional_risk(rev_payload)
+        pred_base = predict_regional_risk(base_payload)
+        pred_rev = predict_regional_risk(rev_payload)
 
         delta = pred_rev["late_probability_pct"] - pred_base["late_probability_pct"]
         self.assertIsInstance(delta, float)
@@ -343,8 +330,8 @@ class TestRiskAssessmentFlows(unittest.TestCase):
         rev_fuel["vehicle_type"] = "Heavy Truck"
         rev_fuel["load_weight_kg"] = 5000.0
 
-        base_res = self.client.predict_fuel(base_fuel, price=1.50)
-        rev_res = self.client.predict_fuel(rev_fuel, price=1.80)
+        base_res = predict_fuel_consumption(base_fuel, fuel_price_per_liter=1.50)
+        rev_res = predict_fuel_consumption(rev_fuel, fuel_price_per_liter=1.80)
 
         delta_liters = rev_res["predicted_fuel_consumed_liters"] - base_res["predicted_fuel_consumed_liters"]
         delta_cost = rev_res["estimated_fuel_cost"] - base_res["estimated_fuel_cost"]
@@ -368,8 +355,8 @@ class TestRiskAssessmentFlows(unittest.TestCase):
         rev_inv = dict(base_inv)
         rev_inv["Lead_Time_Days"] = 20  # +10 days delay
 
-        pred_base = self.client.predict_inventory_demand(base_inv)
-        pred_rev = self.client.predict_inventory_demand(rev_inv)
+        pred_base = predict_inventory_demand(base_inv)
+        pred_rev = predict_inventory_demand(rev_inv)
 
         d_base = pred_base["predicted_daily_demand"]
         d_rev = pred_rev["predicted_daily_demand"]

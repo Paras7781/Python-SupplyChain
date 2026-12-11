@@ -1,0 +1,116 @@
+[
+  {
+    "filename": "business_rules.md",
+    "document_title": "SupplyIQ Business Rules & Operational Logic",
+    "section_heading": "### Order Definition vs Line-Item Rows",
+    "excerpt": "- The raw `DataCoSupplyChainDataset.csv` contains line-item level rows. A single customer order can consist of multiple distinct line items.\n- Line items belonging to the same order share the same `Order Id`.\n- In all executive reporting and regional drilldowns, distinct orders are computed using `Order Id.nunique()`, whereas item lines are represented by row count.\n- Order total values are the sum of `Order Item Total` across the order's items. Order units are the sum of `Order Item Quantity`."
+  },
+  {
+    "filename": "business_rules.md",
+    "document_title": "SupplyIQ Business Rules & Operational Logic",
+    "section_heading": "### Late Delivery Classification",
+    "excerpt": "- An order is defined as **Late** if `Delivery Status == 'Late delivery'` or `Late_delivery_risk == 1`.\n- `Days for shipping (real)` is the actual recorded shipping time.\n- `Days for shipment (scheduled)` is the carrier promised delivery window.\n- `Shipping difference (days)` = `Days for shipping (real) - Days for shipment (scheduled)`.\n  - Value > 0 indicates a delayed delivery.\n  - Value == 0 indicates exact on-time delivery.\n  - Value < 0 indicates advance delivery."
+  },
+  {
+    "filename": "business_rules.md",
+    "document_title": "SupplyIQ Business Rules & Operational Logic",
+    "section_heading": "### Leakage-Free Prediction Rules",
+    "excerpt": "- At the time an order is placed, only the following attributes are known:\n  - Destination: Region, State, City, Market.\n  - Carrier: Shipping Mode, Scheduled Days.\n  - Order Characteristics: Order Date/Time, Customer Segment, Total Units, Total Order Value.\n- The actual shipping days (`Days for shipping (real)`), delivery status text, and actual shipping dates are strictly prohibited from entering any prediction model at order intake time because they constitute future-information leakage.\n\n---"
+  },
+  {
+    "filename": "business_rules.md",
+    "document_title": "SupplyIQ Business Rules & Operational Logic",
+    "section_heading": "### Stock Health Classification",
+    "excerpt": "Given `Current_Stock` and `Reorder_Level`:\n- **Critical (Out of Stock)**: `Current_Stock <= 0`. Immediate stockout hazard requiring expedite replenishment.\n- **Reorder Required**: `0 < Current_Stock <= Reorder_Level`. Inventory has dipped below the reorder point; reorder purchase order must be placed.\n- **Healthy**: `Current_Stock > Reorder_Level`. Sufficient operational buffer.\n- **Unknown**: Either `Current_Stock` or `Reorder_Level` is null or invalid."
+  },
+  {
+    "filename": "business_rules.md",
+    "document_title": "SupplyIQ Business Rules & Operational Logic",
+    "section_heading": "### Replenishment Recommendation Logic",
+    "excerpt": "For items requiring replenishment:\n- `Target Stock = (Daily_Demand * Lead_Time_Days) + Safety_Stock`\n- `Suggested Reorder Quantity = max(0, Target Stock - Current_Stock)`\n- Days of Inventory Coverage:\n  `Days of Cover = Current_Stock / Daily_Demand` (where `Daily_Demand > 0`)."
+  },
+  {
+    "filename": "business_rules.md",
+    "document_title": "SupplyIQ Business Rules & Operational Logic",
+    "section_heading": "### Supplier Reliability Thresholds",
+    "excerpt": "- **High Risk Vendor**: `On_Time_Delivery_Rate < 0.85` or `Supplier_Rating < 3.0`.\n- **Benchmark Vendor**: `On_Time_Delivery_Rate >= 0.95` and `Supplier_Rating >= 4.0`.\n\n---"
+  },
+  {
+    "filename": "business_rules.md",
+    "document_title": "SupplyIQ Business Rules & Operational Logic",
+    "section_heading": "### Data Provenance Constraint",
+    "excerpt": "- All records in `supplyiq_final_dataset_filled_synthetic_fuel_weather.csv` bear the field `added_data_status == 'synthetic_demo_values'`.\n- All outputs, metrics, and models derived from this file MUST carry visible synthetic demonstration badges.\n- There are no real route alternatives, origins, or destinations in the source dataset. The application must not fabricate fictitious GPS routes or travel times."
+  },
+  {
+    "filename": "business_rules.md",
+    "document_title": "SupplyIQ Business Rules & Operational Logic",
+    "section_heading": "### Deterministic Fuel Arithmetic",
+    "excerpt": "- Estimated fuel consumption:\n  `Fuel Consumed (L) = Trip Distance (km) / Fuel Efficiency (km/L)`\n- Estimated fuel expenditure:\n  `Trip Fuel Cost ($) = Fuel Consumed (L) * Fuel Price ($/L)`\n- Constraints: Distance and efficiency must be strictly positive (> 0) and finite numbers. Zero, negative, infinite, or NaN inputs are strictly rejected."
+  },
+  {
+    "filename": "cleaning_methodology.md",
+    "document_title": "SupplyIQ Data Cleaning & Preprocessing Methodology",
+    "section_heading": "## 1. Data Cleaning Philosophy",
+    "excerpt": "- **Raw Data Immutability**: The three original CSV datasets in `data/raw/` are treated as read-only gold sources. They are never overwritten, renamed, mutated, or deleted.\n- **No Fabricated Facts**: Missing values are never silently replaced with invented business records or dummy values.\n- **Audit Trails**: All data transformations, type casting, filtering, and sanitization are logged with complete traceability.\n\n---"
+  },
+  {
+    "filename": "cleaning_methodology.md",
+    "document_title": "SupplyIQ Data Cleaning & Preprocessing Methodology",
+    "section_heading": "### DataCo Regional Supply Chain (`DataCoSupplyChainDataset.csv`)",
+    "excerpt": "1. **PII Sanitization**:\n   - Dropped columns: `Customer Email`, `Customer Password`, `Customer Fname`, `Customer Lname`, `Customer Street`, `Customer Zipcode`.\n   - Protects customer confidentiality in accordance with GDPR and privacy best practices.\n2. **Missing Value Resolution**:\n   - `Product Description`: 100% missing (all 180,519 rows null). Column dropped entirely as it carries zero variance.\n   - `Order Zipcode`: 86.2% missing. Retained as missing/unobserved; no zipcodes are fabricated.\n   - `Customer Lname`: 8 missing cells. Filled with 'Unknown' during order grouping.\n   - `Customer Zipcode`: 3 missing cells.\n3. **Type Normalization**:\n   - `order date (DateOrders)` and `shipping date (DateOrders)` converted to ISO datetime.\n   - Categorical fields stripped of leading/trailing w"
+  },
+  {
+    "filename": "cleaning_methodology.md",
+    "document_title": "SupplyIQ Data Cleaning & Preprocessing Methodology",
+    "section_heading": "### Retail Supply Chain Analytics (`Retail_Supply_Chain_Analytics_Dataset.csv`)",
+    "excerpt": "1. **Data Completeness**:\n   - 200,000 records with 0 missing cells and 0 duplicate rows.\n2. **Type Enforcement**:\n   - Date field converted to datetime.\n   - Strings stripped of whitespace.\n   - Categorical identifiers (`Product_ID`, `Supplier_ID`, `Warehouse_ID`) formatted as clean strings.\n3. **Range Validation**:\n   - Verified that stock levels, daily demand, safety stock, and lead time are non-negative.\n   - Zero values in demand or sales are retained as valid physical zeroes (no activity)."
+  },
+  {
+    "filename": "cleaning_methodology.md",
+    "document_title": "SupplyIQ Data Cleaning & Preprocessing Methodology",
+    "section_heading": "### Fuel & Weather Transport Dataset (`supplyiq_final_dataset_filled_synthetic_fuel_weather.csv`)",
+    "excerpt": "1. **Provenance Tagging**:\n   - All 32,065 rows tagged with `provenance: synthetic_demonstration_data`.\n2. **Physical Constraints Validation**:\n   - `trip_distance_km` > 0\n   - `load_weight_kg` >= 0\n   - `fuel_efficiency_km_per_liter` > 0\n   - `fuel_consumed_liters` >= 0\n   - Negative or non-finite records are rejected or flagged during pipeline ingestion."
+  },
+  {
+    "filename": "data_dictionary.md",
+    "document_title": "SupplyIQ Data Dictionary",
+    "section_heading": "## 1. Regional Delivery and Order Risk (DataCo Supply Chain)",
+    "excerpt": "- **Source File**: `data/raw/DataCoSupplyChainDataset.csv`\n- **Granularity**: Line-item level (180,519 records representing 65,752 distinct orders).\n- **Provenance**: Historical observed e-commerce and delivery operations.\n- **Key Columns**:\n  - `Order Id` (int64): Unique identifier for each customer purchase order.\n  - `Order Region` (string): Geographic destination region (e.g., Central America, Western Europe, South Asia).\n  - `Order State` (string): State or province of delivery destination.\n  - `Order City` (string): City of delivery destination.\n  - `order date (DateOrders)` (datetime): Timestamp when the customer placed the order.\n  - `Delivery Status` (string): Categorical shipment outcome (`Late delivery`, `Advance shipping`, `Shipping on time`, `Shipping canceled`).\n  - `Late_del"
+  },
+  {
+    "filename": "data_dictionary.md",
+    "document_title": "SupplyIQ Data Dictionary",
+    "section_heading": "## 2. Supplier, Warehouse, and Inventory (Retail Supply Chain)",
+    "excerpt": "- **Source File**: `data/raw/Retail_Supply_Chain_Analytics_Dataset.csv`\n- **Granularity**: SKU and product transaction records (200,000 records).\n- **Provenance**: Observed retail chain supply chain dataset across warehouses and vendors.\n- **Key Columns**:\n  - `Product_ID` (string): Unique identifier for each product catalog entry.\n  - `Product_Category` (string): High-level merchandise category (e.g., Electronics, Clothing, Home, Beauty, Sports).\n  - `Brand` (string): Product brand name.\n  - `SKU` (string): Stock keeping unit identifier.\n  - `Current_Stock` (int64): Available physical units currently held in warehouse inventory.\n  - `Reorder_Level` (int64): Inventory threshold below which a replenishment purchase order must be issued.\n  - `Safety_Stock` (int64): Buffer inventory maintaine"
+  },
+  {
+    "filename": "data_dictionary.md",
+    "document_title": "SupplyIQ Data Dictionary",
+    "section_heading": "## 3. Fuel Consumption and Transport (Fuel & Weather)",
+    "excerpt": "- **Source File**: `data/raw/supplyiq_final_dataset_filled_synthetic_fuel_weather.csv`\n- **Granularity**: Individual transportation trip records (32,065 records).\n- **Provenance**: Marked `synthetic_demo_values` in source field `added_data_status`. Not validated live operations.\n- **Key Columns**:\n  - `trip_id` (string): Unique trip identifier.\n  - `vehicle_id` (string): Fleet vehicle identifier.\n  - `vehicle_type` (string): Vehicle class (`Light Truck`, `Van`, `Heavy Truck`).\n  - `fuel_type` (string): Fuel chemistry (`Diesel`, `Petrol`, `Electric`, `Hybrid`).\n  - `road_type` (string): Route road infrastructure (`Highway`, `Urban`, `Rural`).\n  - `weather_condition` (string): Atmospheric conditions (`Clear`, `Rain`, `Fog`, `Snow`, `Storm`).\n  - `temperature_c` (float64): Ambient temperature"
+  },
+  {
+    "filename": "model_cards.md",
+    "document_title": "SupplyIQ Model Cards & AI Governance",
+    "section_heading": "## Model Card 1: Regional Delivery Risk Classifier",
+    "excerpt": "- **Model Architecture**: Random Forest Classifier within Scikit-Learn Pipeline (`SimpleImputer` + `StandardScaler` + `OneHotEncoder` + `RandomForestClassifier(n_estimators=50, max_depth=10)`).\n- **Task**: Binary Classification (`0` = On-Time / Advance, `1` = Late Delivery Risk).\n- **Target Column**: `Late_delivery_risk`.\n- **Intended Use**: Predict likelihood of delivery delay at the time of customer order placement.\n- **Order-Time Features Used**:\n  - `Days for shipment (scheduled)`\n  - `Shipping Mode`\n  - `Order Region`\n  - `Market`\n  - `Customer Segment`\n  - `order_month`, `order_dayofweek`, `order_hour`, `is_weekend`\n  - `Total_Units`, `Total_Order_Value`, `Line_Items`, `value_per_unit`\n- **Leakage Prevention**:\n  - `Days for shipping (real)` and `Delivery Status` are strictly exclude"
+  },
+  {
+    "filename": "model_cards.md",
+    "document_title": "SupplyIQ Model Cards & AI Governance",
+    "section_heading": "## Model Card 2: Inventory Daily Demand Regressor",
+    "excerpt": "- **Model Architecture**: Histogram-based Gradient Boosting Regressor (`HistGradientBoostingRegressor(max_iter=50, max_depth=6)`).\n- **Task**: Continuous Demand Estimation.\n- **Target Column**: `Daily_Demand`.\n- **Features Used**:\n  - `Product_Category`, `Warehouse_Location`, `Transportation_Mode`\n  - `Lead_Time_Days`, `Safety_Stock`, `Reorder_Level`, `Supplier_Rating`, `Storage_Capacity`, `Seasonal_Demand_Index`\n- **Validation Strategy**: `GroupKFold` by `Supplier_ID` because suppliers repeat across rows. `Product_ID` is unique in the source; `Warehouse_ID` repeats across supplier folds but is not a model feature. The supplier-warehouse entity graph is connected, so simultaneously excluding both entity types would not yield multiple useful folds. The available transaction date is not a mo"
+  },
+  {
+    "filename": "model_cards.md",
+    "document_title": "SupplyIQ Model Cards & AI Governance",
+    "section_heading": "## Model Card 3: Fuel Consumption Regressor",
+    "excerpt": "- **Model Architecture**: Histogram-based Gradient Boosting Regressor (`HistGradientBoostingRegressor(max_iter=50, max_depth=6)`).\n- **Task**: Trip Fuel Consumption Estimation in Liters.\n- **Target Column**: `fuel_consumed_liters`.\n- **Features Used**:\n  - `trip_distance_km`, `load_weight_kg`, `temperature_c`, `wind_speed_kmh`, `rainfall_mm`\n  - `vehicle_type`, `fuel_type`, `road_type`, `weather_condition`\n- **Provenance Limitation**:\n  - **SYNTHETIC DEMONSTRATION DATA**: The source CSV marks all records `synthetic_demo_values`.\n  - Predictions must be interpreted as simulated engineering estimates, not operational field measurements.\n- **Validation Strategy**: `TimeSeriesSplit` ordered by `timestamp`. Repeated vehicle observations occur across periods; vehicle identity is not a model feat"
+  },
+  {
+    "filename": "system_architecture.md",
+    "document_title": "SupplyIQ System Architecture",
+    "section_heading": "## Overview",
+    "excerpt": "SupplyIQ is a modular supply chain risk management platform featuring:\n1. **Interactive Frontend**: A Streamlit application delivering executive overviews, regional order exploration, inventory monitoring, fuel planning, predictive inference, scenario simulation, report exports, and model governance.\n2. **Machine Learning Pipeline**: Leakage-free Scikit-Learn pipelines serialized as joblib artifacts accompanied by JSON metadata for auditability. Predictions run in-process with the Streamlit application.\n\n```\n┌────────────────────────────────────────────────────────────────────────┐\n│                        Streamlit Frontend                              │\n│ 01 Exec | 02 Regional | 03 Inventory | 04 Fuel | 05 Predict            │\n│ 06 What-If | 07 Reports | 09 Model Trust                   "
+  }
+]

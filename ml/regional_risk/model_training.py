@@ -60,6 +60,7 @@ NUMERIC_FEATURES = [
 
 ALL_FEATURES = CATEGORICAL_FEATURES + NUMERIC_FEATURES
 TARGET_COLUMN = "Late_delivery_risk"
+TRAINING_COMMAND = "python scripts/train_all_models.py --model regional_risk"
 
 
 def build_pipeline() -> Pipeline:
@@ -115,20 +116,22 @@ def train_regional_risk_model(df: pd.DataFrame, sample_size: int | None = 25000)
         order_df = df.copy()
 
     # Preserve customer identity only for fold construction, never as a feature.
-    customer_column = next(
-        (column for column in ("Customer Id", "Order Customer Id") if column in df.columns),
-        None,
-    )
+    customer_column = None
+    for column in ("Customer Id", "Order Customer Id"):
+        if column in df.columns:
+            customer_column = column
+            break
     if customer_column and "Order Id" in order_df.columns and customer_column not in order_df.columns:
         customer_by_order = df.groupby("Order Id", sort=False)[customer_column].first()
         order_df["_validation_customer_group"] = order_df["Order Id"].map(customer_by_order)
     elif customer_column:
         order_df["_validation_customer_group"] = order_df[customer_column]
 
-    date_column = next(
-        (column for column in ("Order_Date", "order date (DateOrders)") if column in order_df.columns),
-        None,
-    )
+    date_column = None
+    for column in ("Order_Date", "order date (DateOrders)"):
+        if column in order_df.columns:
+            date_column = column
+            break
     missing_order_date_rows = 0
     if date_column:
         order_dates = pd.to_datetime(order_df[date_column], errors="coerce")
@@ -441,13 +444,13 @@ def _load_regional_risk_model_cached(
     except (OSError, json.JSONDecodeError) as exc:
         raise RuntimeError(
             f"Regional risk model metadata at '{metadata_path}' is unreadable. "
-            "Retrain it with 'python scripts/train_regional_risk_model.py'."
+            f"Retrain it with '{TRAINING_COMMAND}'."
         ) from exc
 
     if metadata.get("target") != TARGET_COLUMN or metadata.get("features") != ALL_FEATURES:
         raise RuntimeError(
             "Regional risk model metadata does not match the current target/features. "
-            "Retrain it with 'python scripts/train_regional_risk_model.py'."
+            f"Retrain it with '{TRAINING_COMMAND}'."
         )
 
     trained_version = metadata.get("scikit_learn_version")
@@ -455,7 +458,7 @@ def _load_regional_risk_model_cached(
         raise RuntimeError(
             "Regional risk model was trained with scikit-learn "
             f"{trained_version}, but the active environment uses {sklearn.__version__}. "
-            "Retrain it in this environment with 'python scripts/train_regional_risk_model.py'."
+            f"Retrain it in this environment with '{TRAINING_COMMAND}'."
         )
 
     try:
@@ -464,27 +467,27 @@ def _load_regional_risk_model_cached(
         raise RuntimeError(
             "The regional risk model artifact is incompatible with the installed "
             f"scikit-learn {sklearn.__version__} ({exc}). Retrain it in this environment "
-            "with 'python scripts/train_regional_risk_model.py'."
+            f"with '{TRAINING_COMMAND}'."
         ) from exc
 
     if not isinstance(pipeline, Pipeline):
         raise RuntimeError(
             "The regional risk artifact is not a scikit-learn Pipeline. "
-            "Retrain it with 'python scripts/train_regional_risk_model.py'."
+            f"Retrain it with '{TRAINING_COMMAND}'."
         )
 
     trained_features = getattr(pipeline, "feature_names_in_", None)
     if trained_features is None or list(trained_features) != ALL_FEATURES:
         raise RuntimeError(
             "The regional risk model's feature order does not match the current "
-            "inference schema. Retrain it with 'python scripts/train_regional_risk_model.py'."
+            f"inference schema. Retrain it with '{TRAINING_COMMAND}'."
         )
 
     classifier = pipeline.named_steps.get("classifier")
     if classifier is None or not hasattr(classifier, "classes_") or set(classifier.classes_) != {0, 1}:
         raise RuntimeError(
             "The regional risk model must be a binary classifier with classes 0 and 1. "
-            "Retrain it with 'python scripts/train_regional_risk_model.py'."
+            f"Retrain it with '{TRAINING_COMMAND}'."
         )
 
     return pipeline
@@ -495,12 +498,12 @@ def load_regional_risk_model() -> Pipeline:
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
             f"Regional risk model artifact is missing at '{MODEL_PATH}'. "
-            "Train it with 'python scripts/train_regional_risk_model.py'."
+            f"Train it with '{TRAINING_COMMAND}'."
         )
     if not METADATA_PATH.exists():
         raise FileNotFoundError(
             f"Regional risk model metadata is missing at '{METADATA_PATH}'. "
-            "Train it with 'python scripts/train_regional_risk_model.py'."
+            f"Train it with '{TRAINING_COMMAND}'."
         )
 
     model_stat = MODEL_PATH.stat()
@@ -585,7 +588,12 @@ def predict_regional_risk(input_data: dict | pd.DataFrame) -> dict:
     pred = int(proba >= 0.5)
 
     # Keep the displayed risk bands separate from the model's binary cutoff.
-    risk_level = "High" if proba >= 0.65 else ("Medium" if proba >= 0.40 else "Low")
+    if proba >= 0.65:
+        risk_level = "High"
+    elif proba >= 0.40:
+        risk_level = "Medium"
+    else:
+        risk_level = "Low"
 
     return {
         "late_delivery_prediction": bool(pred),

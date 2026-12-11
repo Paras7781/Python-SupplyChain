@@ -3,7 +3,6 @@ SupplyIQ Configuration Settings.
 Provides central relative paths, app configuration settings, and dataset definitions.
 """
 from pathlib import Path
-import os
 
 # Base Paths
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,6 +23,5 @@ DATASETS = {
 }
 
 # App Configuration
-APP_NAME = "SupplyIQ"
 APP_TITLE = "SupplyIQ - Supply Chain Analytics & Risk Intelligence"
 APP_ICON = "📦"
