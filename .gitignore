@@ -25,3 +25,22 @@ htmlcov/
 # Generated data
 data/processed/chroma/
 data/processed/*.csv
+
+# Python virtual environments
+.venv/
+.venv312/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Frontend dependencies
+node_modules/
+dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
