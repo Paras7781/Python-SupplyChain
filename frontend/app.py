@@ -2,11 +2,12 @@
 import streamlit as st
 import pandas as pd
 
-from config.settings import APP_ICON, APP_TITLE
+APP_ICON = "📦"
+APP_TITLE = "SupplyIQ - Supply Chain Analytics & Risk Intelligence"
 from frontend.api import get_api_data
 from frontend.components.cards import render_disclaimer, render_metric_card, render_smart_alert
 from frontend.components.navigation import render_page_header, render_sidebar_header
-from shared.data_loader import load_dataset
+from analytics.data_validation import load_dataset
 
 
 st.set_page_config(

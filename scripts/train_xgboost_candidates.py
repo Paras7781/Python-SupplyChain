@@ -15,7 +15,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config.settings import PROCESSED_DATA_DIR
+from pathlib import Path
+PROCESSED_DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "processed"
 from ml.candidate_models import (
     train_regional_risk_xgboost,
     train_inventory_demand_xgboost,

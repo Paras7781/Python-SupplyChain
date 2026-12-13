@@ -4,23 +4,23 @@ import pandas as pd
 import numpy as np
 
 # Regional Risk
-from analytics.regional_risk.cleaning import clean_regional_risk_data, aggregate_orders_level
-from analytics.regional_risk.eda import get_regional_summary, filter_orders
-from ml.regional_risk.feature_engineering import create_regional_risk_features, LEAKAGE_COLUMNS
+from analytics.regional_analysis import clean_regional_risk_data, aggregate_orders_level
+from analytics.regional_analysis import get_regional_summary, filter_orders
+from ml.regional_model import create_regional_risk_features, LEAKAGE_COLUMNS
 
 # Inventory / Supplier
-from analytics.inventory_supplier.cleaning import clean_inventory_supplier_data
-from analytics.inventory_supplier.eda import get_inventory_supplier_summary, classify_stock_status
-from ml.inventory_supplier.feature_engineering import (
+from analytics.inventory_analysis import clean_inventory_supplier_data
+from analytics.inventory_analysis import get_inventory_supplier_summary, classify_stock_status
+from ml.inventory_model import (
     build_inventory_recommendations,
     build_inventory_coverage,
     create_inventory_supplier_features,
 )
 
 # Fuel / Weather
-from analytics.fuel_weather.cleaning import clean_fuel_weather_data
-from analytics.fuel_weather.eda import get_fuel_weather_summary, filter_fuel_trips
-from ml.fuel_weather.feature_engineering import (
+from analytics.fuel_analysis import clean_fuel_weather_data
+from analytics.fuel_analysis import get_fuel_weather_summary, filter_fuel_trips
+from ml.fuel_model import (
     calculate_fuel_estimate,
     calculate_fuel_cost_estimate,
     create_fuel_weather_features,

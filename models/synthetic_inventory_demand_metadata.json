@@ -122,8 +122,8 @@
       }
     }
   },
-  "trained_timestamp": "2026-10-20T03:13:16.908309+00:00",
-  "scikit_learn_version": "1.9.1",
+  "trained_timestamp": "2026-12-13T13:48:01.221128+00:00",
+  "scikit_learn_version": "1.10.0",
   "train_samples": 30000,
   "features": [
     "Product_Category",

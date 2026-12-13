@@ -179,7 +179,7 @@ def get_rag_status() -> dict:
       model_name    : Name of the embedding model being used
       message       : Human-readable status description
     """
-    from rag.config import FAISS_INDEX_PATH, METADATA_PATH, EMBEDDING_MODEL_NAME
+    from rag.vector_store import FAISS_INDEX_PATH, METADATA_PATH, EMBEDDING_MODEL_NAME
 
     status = {
         "ready": False,
@@ -229,13 +229,23 @@ def ask_assistant(query: str, top_k: int = 3) -> dict:
     try:
         results = retrieve_semantic(query, top_k=top_k)
         retrieval_method = "vector_faiss"
-    except FileNotFoundError:
+    except (FileNotFoundError, ImportError, RuntimeError, OSError):
         results = retrieve(query, top_k=top_k)
         retrieval_method = "keyword_fallback"
 
+    answer = compose_answer(query, results)
+    generation_method = "retrieval_only"
+    if results:
+        from rag.llm import generate_answer
+        generated = generate_answer(query, results)
+        if generated:
+            answer = generated
+            generation_method = "ollama_llm"
+
     return {
         "query": query,
-        "answer": compose_answer(query, results),
+        "answer": answer,
+        "generation_method": generation_method,
         "sources": results,
         "total_sources_found": len(results),
         "retrieval_method": retrieval_method,

@@ -32,6 +32,8 @@ except RuntimeError as error:
     st.error(f"Could not load model information from FastAPI: {error}")
     st.stop()
 
+compare_xgboost = st.checkbox("Also run XGBoost comparison", value=False)
+
 # ── Tabs ────────────────────────────────────────────────────────────────────
 tab_regional, tab_inventory, tab_fuel = st.tabs([
     "🚚 Regional Delivery Risk",
@@ -126,6 +128,11 @@ with tab_regional:
             with st.spinner("Running inference pipeline..."):
                 try:
                     prediction = post_api_data("/regional-risk/predict", order_payload)
+                    if compare_xgboost:
+                        try:
+                            st.write("XGBoost comparison (regional)", post_api_data("/xgboost/regional/predict", order_payload))
+                        except RuntimeError as error:
+                            st.warning(str(error))
                 except (ValueError, TypeError, FileNotFoundError, RuntimeError) as err:
                     st.error(f"Delivery risk prediction failed: {err}")
                     st.stop()
@@ -345,6 +352,11 @@ with tab_inventory:
             with st.spinner("Running demand forecast..."):
                 try:
                     inv_result = post_api_data("/inventory/predict", inv_payload)
+                    if compare_xgboost:
+                        try:
+                            st.write("XGBoost comparison (inventory)", post_api_data("/xgboost/inventory/predict", inv_payload))
+                        except RuntimeError as error:
+                            st.warning(str(error))
                 except (ValueError, TypeError, FileNotFoundError, RuntimeError) as err:
                     st.error(f"Inventory demand prediction failed: {err}")
                     st.stop()
@@ -592,6 +604,11 @@ with tab_fuel:
                     if price_arg is not None:
                         fuel_request["fuel_price_per_liter"] = price_arg
                     fuel_result = post_api_data("/fuel-weather/predict", fuel_request)
+                    if compare_xgboost:
+                        try:
+                            st.write("XGBoost comparison (fuel)", post_api_data("/xgboost/fuel/predict", fuel_request))
+                        except RuntimeError as error:
+                            st.warning(str(error))
                 except (ValueError, TypeError, FileNotFoundError, RuntimeError) as err:
                     st.error(f"Fuel consumption prediction failed: {err}")
                     st.stop()

@@ -2,9 +2,9 @@
 import unittest
 import pandas as pd
 
-from ml.fuel_weather.model_training import train_fuel_weather_model
-from ml.inventory_supplier.model_training import train_inventory_supplier_model
-from ml.regional_risk.model_training import train_regional_risk_model
+from ml.fuel_model import train_fuel_weather_model
+from ml.inventory_model import train_inventory_supplier_model
+from ml.regional_model import train_regional_risk_model
 
 
 class BackendScaffoldTests(unittest.TestCase):

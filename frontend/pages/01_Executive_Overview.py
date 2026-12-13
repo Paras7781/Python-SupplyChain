@@ -1,11 +1,14 @@
 """Executive overview of independently sourced SupplyIQ datasets."""
+from analytics.fuel_analysis import load_fuel_data
+from analytics.inventory_analysis import load_inventory_data
+from analytics.regional_analysis import load_regional_data
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
 from frontend.components.cards import render_disclaimer, render_empty_state, render_metric_card, render_smart_alert
 from frontend.components.navigation import render_page_header, render_sidebar_header
-from shared.data_loader import load_dataset
+from analytics.data_validation import load_dataset
 
 
 st.set_page_config(page_title="Executive Overview - SupplyIQ", page_icon="📊", layout="wide")
@@ -21,9 +24,9 @@ render_disclaimer(
 )
 
 # Load the three source datasets separately for the overview sections below.
-orders = load_dataset("supply_chain")
-retail = load_dataset("retail_analytics")
-fuel = load_dataset("fuel_weather")
+orders = load_regional_data()
+retail = load_inventory_data()
+fuel = load_fuel_data()
 
 # ── Executive Smart Alert & Risk Radar ──────────────────────────────────────
 st.subheader("Executive Risk & Alert Radar")

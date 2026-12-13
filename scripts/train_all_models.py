@@ -19,11 +19,12 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config.settings import PROCESSED_DATA_DIR
-from shared.data_loader import load_raw_dataset
-from ml.regional_risk.model_training import train_regional_risk_model
-from ml.inventory_supplier.model_training import train_inventory_supplier_model
-from ml.fuel_weather.model_training import train_fuel_weather_model
+from pathlib import Path
+PROCESSED_DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "processed"
+from analytics.data_validation import load_raw_dataset
+from ml.regional_model import train_regional_risk_model
+from ml.inventory_model import train_inventory_supplier_model
+from ml.fuel_model import train_fuel_weather_model
 
 
 def load_dataset_for_training(domain: str) -> pd.DataFrame:

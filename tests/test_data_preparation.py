@@ -16,16 +16,17 @@ from scripts.prepare_datasets import (
     prepare_fuel_weather_datasets,
     save_dataset,
 )
-from config.settings import PROCESSED_DATA_DIR, RAW_DATA_DIR, DATASETS
-from ml.regional_risk.model_training import (
+from analytics.data_validation import RAW_DATA_DIR, DATASETS
+PROCESSED_DATA_DIR = RAW_DATA_DIR.parent / "processed"
+from ml.regional_model import (
     ALL_FEATURES as REGIONAL_FEATURES,
     TARGET_COLUMN as REGIONAL_TARGET,
 )
-from ml.inventory_supplier.model_training import (
+from ml.inventory_model import (
     ALL_FEATURES as INVENTORY_FEATURES,
     TARGET_COLUMN as INVENTORY_TARGET,
 )
-from ml.fuel_weather.model_training import (
+from ml.fuel_model import (
     ALL_FEATURES as FUEL_FEATURES,
     TARGET_COLUMN as FUEL_TARGET,
 )

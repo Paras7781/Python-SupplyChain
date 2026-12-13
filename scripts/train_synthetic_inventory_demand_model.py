@@ -37,9 +37,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config.settings import MODELS_DIR
-from shared.model_validation import summarize_cv_results
-from ml.inventory_supplier.model_training import (
+from pathlib import Path
+MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
+from ml.model_validation import summarize_cv_results
+from ml.inventory_model import (
     ALL_FEATURES,
     CATEGORICAL_FEATURES,
     NUMERIC_FEATURES,

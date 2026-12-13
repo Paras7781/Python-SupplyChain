@@ -283,7 +283,7 @@ class TestVectorStoreEmbeddings(unittest.TestCase):
     def test_embedding_dimension_is_384_and_values_are_finite(self):
         """SentenceTransformer must output exact 384 dimensions with all finite values."""
         from rag.vector_store import embed_single
-        from rag.config import EMBEDDING_DIM
+        from rag.vector_store import EMBEDDING_DIM
 
         emb = embed_single("supply chain optimization")
         self.assertEqual(emb.shape, (EMBEDDING_DIM,))
@@ -502,7 +502,7 @@ class TestFAISSIndexBuildAndSearch(unittest.TestCase):
     def test_similarity_threshold_filters_distant_vectors(self):
         """Results with cosine similarity lower than SIMILARITY_THRESHOLD should be filtered."""
         from rag.vector_store import build_faiss_index, search_index, embed_texts, embed_single
-        from rag.config import SIMILARITY_THRESHOLD
+        from rag.vector_store import SIMILARITY_THRESHOLD
 
         # Create two vastly different texts
         texts = ["Deep learning neural network gradient descent backpropagation"]
@@ -533,7 +533,7 @@ class TestBuildVectorIndex(unittest.TestCase):
     def test_full_build_against_real_knowledge_base(self):
         """build_vector_index() should successfully index the real knowledge_base/ docs."""
         from rag.vector_store import build_vector_index, get_cached_index, reload_cached_index
-        from rag.config import FAISS_INDEX_PATH, METADATA_PATH
+        from rag.vector_store import FAISS_INDEX_PATH, METADATA_PATH
 
         # Force a fresh build into a temp dir
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -546,12 +546,12 @@ class TestBuildVectorIndex(unittest.TestCase):
             with patch("rag.vector_store.FAISS_INDEX_PATH", tmp_faiss), \
                  patch("rag.vector_store.METADATA_PATH", tmp_meta), \
                  patch("rag.vector_store.KB_HASH_PATH", tmp_hash), \
-                 patch("rag.config.FAISS_INDEX_PATH", tmp_faiss), \
-                 patch("rag.config.METADATA_PATH", tmp_meta), \
-                 patch("rag.config.KB_HASH_PATH", tmp_hash), \
-                 patch("rag.config.INDEX_DIR", tmp):
+                 patch("rag.vector_store.FAISS_INDEX_PATH", tmp_faiss), \
+                 patch("rag.vector_store.METADATA_PATH", tmp_meta), \
+                 patch("rag.vector_store.KB_HASH_PATH", tmp_hash), \
+                 patch("rag.vector_store.INDEX_DIR", tmp):
 
-                from rag.config import KNOWLEDGE_BASE_DIR, INDEX_DIR
+                from rag.vector_store import KNOWLEDGE_BASE_DIR, INDEX_DIR
                 reload_cached_index()  # clear any cached index
 
                 build_vector_index(force=True)
@@ -649,7 +649,7 @@ class TestRetrieveSemantic(unittest.TestCase):
             embed_texts, build_faiss_index, save_index
         )
         from rag.ingest import load_knowledge_documents
-        from rag.config import MAX_EXCERPT_CHARS
+        from rag.vector_store import MAX_EXCERPT_CHARS
 
         # Build a small temporary index from the real knowledge_base docs
         self.tmpdir = tempfile.TemporaryDirectory()
@@ -824,8 +824,8 @@ class TestGetRagStatus(unittest.TestCase):
 
         fake_path = Path("/nonexistent/path/kb.faiss")
         fake_meta = Path("/nonexistent/path/meta.json")
-        with patch("rag.config.FAISS_INDEX_PATH", fake_path), \
-             patch("rag.config.METADATA_PATH", fake_meta):
+        with patch("rag.vector_store.FAISS_INDEX_PATH", fake_path), \
+             patch("rag.vector_store.METADATA_PATH", fake_meta):
             status = get_rag_status()
         self.assertFalse(status["ready"])
         self.assertFalse(status["index_exists"])
@@ -837,8 +837,8 @@ class TestGetRagStatus(unittest.TestCase):
         from pathlib import Path
 
         # Use a nonexistent path so we don't depend on a pre-built index
-        with patch("rag.config.FAISS_INDEX_PATH", Path("/no/index.faiss")), \
-             patch("rag.config.METADATA_PATH", Path("/no/meta.json")):
+        with patch("rag.vector_store.FAISS_INDEX_PATH", Path("/no/index.faiss")), \
+             patch("rag.vector_store.METADATA_PATH", Path("/no/meta.json")):
             status = get_rag_status()
         for key in ("ready", "index_exists", "vector_count", "model_name", "message"):
             self.assertIn(key, status)

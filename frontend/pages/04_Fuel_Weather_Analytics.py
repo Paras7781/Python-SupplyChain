@@ -1,4 +1,5 @@
 """Fuel-consumption analysis using only the original fuel/weather CSV records."""
+from analytics.fuel_analysis import load_fuel_data
 from math import isfinite
 
 import pandas as pd
@@ -7,7 +8,7 @@ import streamlit as st
 
 from frontend.components.cards import render_disclaimer, render_empty_state, render_metric_card, render_smart_alert
 from frontend.components.navigation import render_page_header, render_sidebar_header
-from shared.data_loader import load_dataset
+from analytics.data_validation import load_dataset
 from frontend.api import post_api_data
 
 
@@ -27,7 +28,7 @@ render_disclaimer(
 
 @st.cache_data
 def load_fuel_records() -> pd.DataFrame:
-    source = load_dataset("fuel_weather")
+    source = load_fuel_data()
     if source.empty:
         return pd.DataFrame()
     frame = source.copy()

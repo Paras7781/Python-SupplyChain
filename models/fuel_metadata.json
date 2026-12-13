@@ -53,8 +53,8 @@
   },
   "provenance": "synthetic_demonstration_data",
   "is_synthetic": true,
-  "trained_timestamp": "2026-10-19T05:27:04.421069+00:00",
-  "scikit_learn_version": "1.9.1",
+  "trained_timestamp": "2026-12-13T13:47:39.014217+00:00",
+  "scikit_learn_version": "1.10.0",
   "train_samples": 30000,
   "excluded_target_rows": {
     "missing": 0,

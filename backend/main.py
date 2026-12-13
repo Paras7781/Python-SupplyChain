@@ -1,4 +1,5 @@
 """FastAPI application and API endpoints for SupplyIQ."""
+from analytics.regional_analysis import load_regional_data
 import json
 import logging
 
@@ -21,22 +22,22 @@ from ml.explainability import (
     explain_regional_risk_prediction,
     get_regional_risk_global_importance,
 )
-from ml.fuel_weather.feature_engineering import (
+from ml.fuel_model import (
     calculate_fuel_cost_estimate,
     calculate_fuel_estimate,
 )
-from ml.fuel_weather.model_training import (
+from ml.fuel_model import (
     get_fuel_metadata,
     is_fuel_model_available,
     load_fuel_model,
     predict_fuel_consumption,
 )
-from ml.inventory_supplier.model_training import (
+from ml.inventory_model import (
     get_inventory_metadata,
     is_inventory_model_available,
     predict_inventory_demand,
 )
-from ml.regional_risk.model_training import (
+from ml.regional_model import (
     get_regional_risk_metadata,
     is_regional_risk_model_available,
     load_regional_risk_model,
@@ -44,7 +45,7 @@ from ml.regional_risk.model_training import (
 )
 from rag.engine import ask_assistant, get_rag_status
 from rag.ingest import load_knowledge_documents
-from shared.data_loader import load_dataset
+from analytics.data_validation import load_dataset
 
 logger = logging.getLogger(__name__)
 
@@ -314,7 +315,7 @@ def explain_regional_risk(payload: RegionalRiskPredictionRequest):
 @app.get("/regional-risk/global-importance")
 def regional_risk_global_importance():
     try:
-        source_data = load_dataset("supply_chain")
+        source_data = load_regional_data()
         if source_data.empty:
             raise HTTPException(
                 status_code=503,
@@ -429,3 +430,20 @@ def rag_health():
         "document_count": len(doc_filenames),
         "documents": documents,
     }
+
+@app.post('/xgboost/{domain}/predict')
+def xgboost_prediction(domain: str, payload: dict):
+    from ml.xgboost_prediction import predict_xgboost
+    schemas = {'regional': RegionalRiskPredictionRequest, 'inventory': InventoryPredictionRequest, 'fuel': FuelWeatherPredictionRequest}
+    if domain not in schemas:
+        raise HTTPException(status_code=404, detail='Unknown prediction domain')
+    try:
+        data = schemas[domain](**payload).model_dump(by_alias=True, exclude_unset=True, exclude_none=True)
+        if not data:
+            raise ValueError('Provide prediction features')
+        return predict_xgboost(domain, data)
+    except (ValueError, TypeError) as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except Exception as error:
+        logger.exception('XGBoost prediction failed')
+        raise HTTPException(status_code=503, detail='XGBoost artifact unavailable or incompatible') from error

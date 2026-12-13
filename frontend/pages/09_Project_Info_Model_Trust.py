@@ -1,6 +1,6 @@
 """Project and data information page describing connected sources and limitations."""
-from config.settings import DATASETS
-from shared.data_loader import load_dataset
+from analytics.data_validation import DATASETS
+from analytics.data_validation import load_dataset
 import streamlit as st
 import pandas as pd
 
@@ -62,25 +62,25 @@ dq_records = [
         "Raw Dataset": "DataCoSupplyChainDataset.csv",
         "Raw Rows": "180,519",
         "Processed File": "regional_risk_model_ready.csv",
-        "Processed Rows": "56,870 (Order-level aggregated)",
+        "Processed Rows": "65,752 (Order-level aggregated)",
         "Synthetic Data?": "No (Historical observational)",
         "Leakage Safeguards": "Real transit days, status text, and post-order fields strictly purged.",
     },
     {
         "Domain": "Supplier & Inventory",
         "Raw Dataset": "Retail_Supply_Chain_Analytics_Dataset.csv",
-        "Raw Rows": "100,000",
+        "Raw Rows": "200,000",
         "Processed File": "inventory_demand_model_ready.csv",
-        "Processed Rows": "100,000 (Row-level preserved)",
+        "Processed Rows": "200,000 (Row-level preserved)",
         "Synthetic Data?": "Observational retail fields with synthetic uniform noise Daily_Demand target (U[0, 499])",
         "Leakage Safeguards": "Row structure preserved; zero target leakage; non-numeric values coerced.",
     },
     {
         "Domain": "Fuel & Weather",
         "Raw Dataset": "supplyiq_final_dataset_filled_synthetic_fuel_weather.csv",
-        "Raw Rows": "50,000",
+        "Raw Rows": "32,065",
         "Processed File": "fuel_model_ready.csv",
-        "Processed Rows": "50,000 (Row-level preserved)",
+        "Processed Rows": "32,065 (Row-level preserved)",
         "Synthetic Data?": "YES (added_data_status = 'synthetic_demo_values')",
         "Leakage Safeguards": "Row structure preserved; explicitly labeled synthetic demonstration data.",
     },
@@ -146,7 +146,7 @@ with mc1:
         f"- **ROC-AUC**: **{reg_meta.get('roc_auc', 0):.3f}**\n"
         f"- **Validation**: {reg_meta.get('validation_method', 'Chronological Purged CV')} "
         f"({reg_meta.get('fold_count', 5)} folds)\n"
-        f"- **Known Limitations**: Moderate accuracy (64%); evaluates only order-intake features."
+        f"- **Known Limitations**: Moderate accuracy ({reg_meta.get('model_accuracy', 0)*100:.1f}%); evaluates only order-intake features."
     )
 with mc2:
     st.markdown("#### 02 · Inventory Demand Regressor (Synthetic Demo)")
@@ -183,36 +183,66 @@ st.caption(
     "unless a candidate demonstrates a meaningful, verified operational improvement."
 )
 
+from pathlib import Path
+import json
+
+_CANDIDATES_DIR = Path(__file__).resolve().parents[2] / "models" / "candidates"
+
+
+def _load_candidate_meta(filename: str) -> dict:
+    path = _CANDIDATES_DIR / filename
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {}
+    return {}
+
+
+rr_xgb = _load_candidate_meta("regional_risk_xgboost_metadata.json")
+inv_xgb = _load_candidate_meta("inventory_demand_xgboost_metadata.json")
+fuel_xgb = _load_candidate_meta("fuel_xgboost_metadata.json")
+
 candidate_rows = [
     {
         "Problem Domain": "Regional Order Risk",
         "Target": "Late_delivery_risk (0/1)",
         "Default Model": "RandomForestClassifier",
         "Default Metrics": f"Acc: {reg_meta.get('model_accuracy', 0)*100:.1f}%, AUC: {reg_meta.get('roc_auc', 0):.3f}, Rec: {reg_meta.get('recall', 0)*100:.1f}%",
-        "XGBoost Candidate": "XGBClassifier (Candidate)",
-        "Candidate Metrics": "Acc: 71.1%, AUC: 0.757, Rec: 60.6%",
+        "XGBoost Candidate": "XGBClassifier (Selectable)",
+        "Candidate Metrics": (
+            f"Acc: {rr_xgb.get('model_accuracy', 0)*100:.1f}%, "
+            f"AUC: {rr_xgb.get('roc_auc', 0):.3f}, "
+            f"Rec: {rr_xgb.get('recall', 0)*100:.1f}%"
+        ),
         "Baseline": f"Dummy Acc: {reg_meta.get('baseline_accuracy', 0)*100:.1f}%",
-        "Production Status": "Default Retained (Statistical parity; prevents disruptive API shift)",
+        "Production Status": "Default Retained; XGBoost available via /xgboost/regional/predict and Risk Prediction toggle.",
     },
     {
         "Problem Domain": "Supplier & Inventory",
         "Target": "Daily_Demand (units/day)",
         "Default Model": "HistGradientBoostingRegressor (Synthetic Demo)",
         "Default Metrics": f"MAE: {inventory_meta.get('mae', 0):.2f}, R²: {inventory_meta.get('r2_score', 0):.4f}",
-        "XGBoost Candidate": "XGBRegressor (Original-data evaluation)",
-        "Candidate Metrics": "MAE: 125.84, R²: -0.0121",
-        "Baseline": "Original-data median: 249.0 u/d (MAE: 125.36)",
-        "Production Status": "Synthetic demonstration model is active; candidate metrics are from original-data evaluation.",
+        "XGBoost Candidate": "XGBRegressor (Synthetic Demo)",
+        "Candidate Metrics": (
+            f"MAE: {inv_xgb.get('mae', 0):.2f}, "
+            f"R²: {inv_xgb.get('r2_score', 0):.4f}"
+        ),
+        "Baseline": f"Dummy Mean MAE: {inventory_meta.get('baseline_mean_mae', 92.84):.2f} u/d",
+        "Production Status": "Default Retained; XGBoost trained on same synthetic demo dataset and selectable in UI/API.",
     },
     {
         "Problem Domain": "Fuel Consumption",
         "Target": "fuel_consumed_liters (L)",
         "Default Model": "HistGradientBoostingRegressor",
         "Default Metrics": f"MAE: {fuel_meta.get('mae', 0):.2f} L, R²: {fuel_meta.get('r2_score', 0):.4f}",
-        "XGBoost Candidate": "XGBRegressor (Candidate)",
-        "Candidate Metrics": "MAE: 2.54 L, R²: 0.9462",
+        "XGBoost Candidate": "XGBRegressor (Selectable)",
+        "Candidate Metrics": (
+            f"MAE: {fuel_xgb.get('mae', 0):.2f} L, "
+            f"R²: {fuel_xgb.get('r2_score', 0):.4f}"
+        ),
         "Baseline": f"Dummy MAE: {fuel_meta.get('baseline_mae', 0):.2f} L",
-        "Production Status": "Default Retained (Statistical parity on synthetic formula)",
+        "Production Status": "Default Retained; XGBoost available via /xgboost/fuel/predict and Risk Prediction toggle.",
     },
 ]
 df_candidates = pd.DataFrame(candidate_rows)

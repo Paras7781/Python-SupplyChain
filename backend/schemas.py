@@ -124,3 +124,5 @@ class RAGQueryResponse(BaseModel):
     sources: list[RAGSourceSection]
     total_sources_found: int
     retrieval_method: str = "keyword_fallback"
+
+    generation_method: str = "retrieval_only"

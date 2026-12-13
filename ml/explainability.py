@@ -110,7 +110,7 @@ def explain_regional_risk_prediction(pipeline, input_dict: dict, top_n: int = 7)
         feature_names = [humanize_feature_name(f) for f in prep.get_feature_names_out()]
 
         # Prepare single row DataFrame matching pipeline feature columns
-        from ml.regional_risk.model_training import ALL_FEATURES
+        from ml.regional_model import ALL_FEATURES
         row_df = pd.DataFrame([input_dict])[ALL_FEATURES]
 
         # Transform using the pipeline preprocessor
@@ -206,8 +206,8 @@ def get_regional_risk_global_importance(pipeline, sample_df: pd.DataFrame, top_n
         return {"success": False, "error": "SHAP library is not installed."}
 
     try:
-        from ml.regional_risk.feature_engineering import create_regional_risk_features
-        from ml.regional_risk.model_training import ALL_FEATURES
+        from ml.regional_model import create_regional_risk_features
+        from ml.regional_model import ALL_FEATURES
 
         feat_df = create_regional_risk_features(sample_df, drop_leakage=True)
         valid_cols = [c for c in ALL_FEATURES if c in feat_df.columns]
@@ -276,7 +276,7 @@ def explain_fuel_prediction(pipeline, input_dict: dict, top_n: int = 6) -> dict:
         return {"success": False, "error": "SHAP library is not installed."}
 
     try:
-        from ml.fuel_weather.model_training import ALL_FEATURES
+        from ml.fuel_model import ALL_FEATURES
         prep = pipeline.named_steps["preprocessor"]
         reg = pipeline.named_steps["regressor"]
         feature_names = [humanize_feature_name(f) for f in prep.get_feature_names_out()]

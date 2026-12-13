@@ -8,20 +8,20 @@ import numpy as np
 from unittest.mock import patch
 from sklearn.model_selection import KFold, cross_validate
 
-from ml.inventory_supplier import model_training as inventory_model
-from ml.fuel_weather import model_training as fuel_model
+from ml import inventory_model as inventory_model
+from ml import fuel_model as fuel_model
 
-from ml.regional_risk.model_training import (
+from ml.regional_model import (
     is_regional_risk_model_available,
     get_regional_risk_metadata,
     predict_regional_risk,
 )
-from ml.inventory_supplier.model_training import (
+from ml.inventory_model import (
     is_inventory_model_available,
     get_inventory_metadata,
     predict_inventory_demand,
 )
-from ml.fuel_weather.model_training import (
+from ml.fuel_model import (
     is_fuel_model_available,
     get_fuel_metadata,
     predict_fuel_consumption,
@@ -164,7 +164,7 @@ class MLModelsTests(unittest.TestCase):
                 return metrics
 
     def test_regional_risk_uses_customer_purged_chronological_cv(self):
-        from ml.regional_risk import model_training as regional_model
+        from ml import regional_model as regional_model
 
         self._assert_cv_artifact(
             regional_model,
@@ -222,7 +222,7 @@ class MLModelsTests(unittest.TestCase):
         regional = self._regional_training_frame(row_count=8)
         regional.loc[0, "Late_delivery_risk"] = 2
         with self.assertRaisesRegex(ValueError, "only binary labels 0 and 1"):
-            from ml.regional_risk.model_training import train_regional_risk_model
+            from ml.regional_model import train_regional_risk_model
             train_regional_risk_model(regional, sample_size=None)
 
         regional = self._regional_training_frame(row_count=8)

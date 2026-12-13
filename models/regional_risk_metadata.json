@@ -108,8 +108,8 @@
     0,
     0
   ],
-  "trained_timestamp": "2026-10-19T05:12:18.424093+00:00",
-  "scikit_learn_version": "1.9.1",
+  "trained_timestamp": "2026-12-13T13:47:23.238413+00:00",
+  "scikit_learn_version": "1.10.0",
   "train_samples": 30000,
   "excluded_rows": {
     "missing_target": 0,

@@ -15,12 +15,14 @@ class TestAssistant(unittest.TestCase):
         }]
         with patch("rag.engine.retrieve_semantic", return_value=sources):
             with patch("rag.engine.compose_answer", return_value="Grounded answer"):
-                result = ask_assistant("regional risk model", top_k=2)
+                with patch("rag.llm.generate_answer", return_value=None):
+                    result = ask_assistant("regional risk model", top_k=2)
 
         self.assertEqual(result["answer"], "Grounded answer")
         self.assertEqual(result["sources"], sources)
         self.assertEqual(result["total_sources_found"], 1)
         self.assertEqual(result["retrieval_method"], "vector_faiss")
+        self.assertEqual(result["generation_method"], "retrieval_only")
 
     def test_keyword_search_is_used_when_index_is_missing(self):
         sources = [{
@@ -35,7 +37,8 @@ class TestAssistant(unittest.TestCase):
             side_effect=FileNotFoundError,
         ):
             with patch("rag.engine.retrieve", return_value=sources):
-                result = ask_assistant("inventory reorder", top_k=1)
+                with patch("rag.llm.generate_answer", return_value=None):
+                    result = ask_assistant("inventory reorder", top_k=1)
 
         self.assertEqual(result["sources"], sources)
         self.assertEqual(result["retrieval_method"], "keyword_fallback")

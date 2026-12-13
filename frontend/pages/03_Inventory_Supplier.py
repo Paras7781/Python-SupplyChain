@@ -1,11 +1,12 @@
 """Source-backed inventory and supplier review."""
+from analytics.inventory_analysis import load_inventory_data
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
 from frontend.components.cards import render_disclaimer, render_empty_state, render_metric_card, render_smart_alert
 from frontend.components.navigation import render_page_header, render_sidebar_header
-from shared.data_loader import load_dataset
+from analytics.data_validation import load_dataset
 
 
 st.set_page_config(page_title="Supplier & Inventory Intelligence - SupplyIQ", page_icon="📦", layout="wide")
@@ -23,7 +24,7 @@ render_disclaimer(
 
 @st.cache_data
 def load_retail_records() -> pd.DataFrame:
-    source = load_dataset("retail_analytics")
+    source = load_inventory_data()
     if source.empty:
         return pd.DataFrame()
     fields = [

@@ -2,14 +2,14 @@
 import unittest
 import pandas as pd
 
-from shared.data_loader import (
+from analytics.data_validation import (
     load_raw_dataset,
     sanitize_privacy_fields,
     check_dataset_contract,
     DATASET_CONTRACTS,
     SENSITIVE_CUSTOMER_FIELDS,
 )
-from shared.data_validation import validate_numeric_ranges, get_dataset_provenance
+from analytics.data_validation import validate_numeric_ranges, get_dataset_provenance
 
 
 class DataLoaderTests(unittest.TestCase):

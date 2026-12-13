@@ -1,4 +1,5 @@
 """Order-level regional drill-down using the original DataCo shipment records."""
+from analytics.regional_analysis import load_regional_data
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -6,7 +7,7 @@ import numpy as np
 
 from frontend.components.cards import render_disclaimer, render_empty_state, render_metric_card
 from frontend.components.navigation import render_page_header, render_sidebar_header
-from shared.data_loader import load_dataset
+from analytics.data_validation import load_dataset
 
 
 DELAY_SEVERITY_THRESHOLDS = {
@@ -64,7 +65,7 @@ render_disclaimer(
 @st.cache_data
 def load_order_records() -> pd.DataFrame:
     """Prepare one privacy-safe record per order from item-level source rows."""
-    source = load_dataset("supply_chain")
+    source = load_regional_data()
     if source.empty or "Order Id" not in source.columns:
         return pd.DataFrame()
 

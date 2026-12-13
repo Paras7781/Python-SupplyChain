@@ -45,7 +45,7 @@ render_page_header(
 render_disclaimer(
     "DOCUMENTATION-GROUNDED RETRIEVAL: Answers are synthesized from retrieved sections of the SupplyIQ knowledge base "
     "using sentence-transformers (all-MiniLM-L6-v2) and a FAISS FlatIP vector index. "
-    "Answers strictly cite verified markdown records with zero ungrounded generative hallucination."
+    "Answers use retrieved Markdown excerpts and local LLM generation when available. Check generated claims against the displayed sources."
 )
 
 # ── Knowledge Base Status KPIs ──────────────────────────────────────────────
@@ -166,6 +166,8 @@ if prompt_to_run:
             else:
                 method_label = "Keyword Search (FAISS index unavailable)"
 
+            generation = result.get("generation_method", "retrieval_only")
+            method_label += " · " + ("Ollama LLM" if generation == "ollama_llm" else "Retrieval-only fallback")
             st.markdown(answer)
             st.caption(f"Retrieved via: **{method_label}** · Sources matched: **{len(sources)}**")
 

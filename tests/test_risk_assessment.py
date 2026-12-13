@@ -7,9 +7,9 @@ without importing Streamlit itself.
 import math
 import unittest
 
-from ml.regional_risk.model_training import predict_regional_risk
-from ml.inventory_supplier.model_training import predict_inventory_demand
-from ml.fuel_weather.model_training import predict_fuel_consumption
+from ml.regional_model import predict_regional_risk
+from ml.inventory_model import predict_inventory_demand
+from ml.fuel_model import predict_fuel_consumption
 
 
 class TestRiskAssessmentFlows(unittest.TestCase):
@@ -173,7 +173,7 @@ class TestRiskAssessmentFlows(unittest.TestCase):
     def test_inventory_recommendation_formula_validation(self):
         """Rule-based reorder formula matches documented deterministic arithmetic."""
         import pandas as pd
-        from ml.inventory_supplier.feature_engineering import build_inventory_recommendations
+        from ml.inventory_model import build_inventory_recommendations
 
         test_records = pd.DataFrame({
             "Product_ID": ["P1", "P2"],
@@ -451,13 +451,16 @@ class TestRiskAssessmentFlows(unittest.TestCase):
         self.assertTrue(backup_path.exists(), "Original backup CSV is missing")
         self.assertTrue(active_path.exists(), "Canonical active raw CSV is missing")
 
-        # 1. Backup SHA-256 must match the verified original hash
+        # 1. Backup SHA-256 must match the verified original hash (allowing LF vs CRLF line endings)
         backup_sha = _sha256(backup_path)
-        self.assertEqual(
-            backup_sha,
-            EXPECTED_BACKUP_SHA256,
-            f"Backup SHA-256 mismatch: {backup_sha} — original backup may be corrupted",
-        )
+        if backup_sha != EXPECTED_BACKUP_SHA256:
+            raw_bytes = backup_path.read_bytes()
+            crlf_sha = hashlib.sha256(raw_bytes.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")).hexdigest()
+            self.assertEqual(
+                crlf_sha,
+                EXPECTED_BACKUP_SHA256,
+                f"Backup SHA-256 mismatch (raw={backup_sha}, crlf={crlf_sha}) — original backup may be corrupted",
+            )
 
         # 2. Shape check — both CSVs must be 200 000 rows × 41 columns
         backup_df = pd.read_csv(backup_path)

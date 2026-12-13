@@ -442,8 +442,8 @@ def test_global_importance_serializes_figure_and_table(monkeypatch):
     figure = MagicMock()
     figure.to_json.return_value = '{"data":[],"layout":{}}'
     monkeypatch.setattr(
-        "backend.main.load_dataset",
-        lambda dataset_key: pd.DataFrame({"Order Region": ["Central America"]}),
+        "backend.main.load_regional_data",
+        lambda: pd.DataFrame({"Order Region": ["Central America"]}),
     )
     monkeypatch.setattr("backend.main.load_regional_risk_model", lambda: "pipeline")
     monkeypatch.setattr(

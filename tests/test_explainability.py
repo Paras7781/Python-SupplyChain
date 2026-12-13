@@ -7,8 +7,8 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from ml.regional_risk.model_training import load_regional_risk_model, predict_regional_risk
-from ml.fuel_weather.model_training import load_fuel_model, predict_fuel_consumption
+from ml.regional_model import load_regional_risk_model, predict_regional_risk
+from ml.fuel_model import load_fuel_model, predict_fuel_consumption
 from ml.explainability import (
     explain_regional_risk_prediction,
     get_regional_risk_global_importance,

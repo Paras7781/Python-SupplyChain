@@ -30,21 +30,22 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import TimeSeriesSplit, GroupKFold
 
-from config.settings import MODELS_DIR
-from ml.regional_risk.feature_engineering import create_regional_risk_features
-from ml.regional_risk.model_training import (
+from pathlib import Path
+MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
+from ml.regional_model import create_regional_risk_features
+from ml.regional_model import (
     CATEGORICAL_FEATURES as RR_CAT,
     NUMERIC_FEATURES as RR_NUM,
     ALL_FEATURES as RR_ALL,
     TARGET_COLUMN as RR_TARGET,
 )
-from ml.inventory_supplier.model_training import (
+from ml.inventory_model import (
     CATEGORICAL_FEATURES as INV_CAT,
     NUMERIC_FEATURES as INV_NUM,
     ALL_FEATURES as INV_ALL,
     TARGET_COLUMN as INV_TARGET,
 )
-from ml.fuel_weather.model_training import (
+from ml.fuel_model import (
     CATEGORICAL_FEATURES as FUEL_CAT,
     NUMERIC_FEATURES as FUEL_NUM,
     ALL_FEATURES as FUEL_ALL,
@@ -254,6 +255,13 @@ def train_inventory_demand_xgboost(df: pd.DataFrame, sample_size: int = 30000) -
 
     joblib.dump(final_pipeline, artifact_path)
 
+    mean_r2 = float(np.mean(r2s))
+    note_text = (
+        "Trained on synthetic demonstration Daily_Demand in data/processed/inventory_demand_model_ready.csv."
+        if mean_r2 > 0.1
+        else "XGBoost does not outperform the training median baseline because Daily_Demand is independent discrete uniform random noise."
+    )
+
     metadata = {
         "model_name": "XGBRegressor (Candidate)",
         "task": "regression",
@@ -269,11 +277,12 @@ def train_inventory_demand_xgboost(df: pd.DataFrame, sample_size: int = 30000) -
         "mae_std": float(np.std(maes)),
         "rmse": float(np.mean(rmses)),
         "rmse_std": float(np.std(rmses)),
-        "r2_score": float(np.mean(r2s)),
+        "r2_score": mean_r2,
         "r2_score_std": float(np.std(r2s)),
         "is_candidate": True,
+        "is_synthetic": bool(mean_r2 > 0.1),
         "artifact_path": str(artifact_path.name),
-        "notes": "XGBoost does not outperform the training median baseline because Daily_Demand is independent discrete uniform random noise.",
+        "notes": note_text,
     }
 
     with open(metadata_path, "w", encoding="utf-8") as f:

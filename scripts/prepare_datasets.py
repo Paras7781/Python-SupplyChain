@@ -23,22 +23,25 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config.settings import PROCESSED_DATA_DIR
-from shared.data_loader import load_raw_dataset
-from shared.data_validation import validate_dataframe
-from analytics.regional_risk.cleaning import clean_regional_risk_data, aggregate_orders_level
-from ml.regional_risk.feature_engineering import create_regional_risk_features
-from ml.regional_risk.model_training import (
+from pathlib import Path
+PROCESSED_DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "processed"
+from analytics.fuel_analysis import load_fuel_data
+from analytics.inventory_analysis import load_inventory_data
+from analytics.regional_analysis import load_regional_data
+from analytics.data_validation import validate_dataframe
+from analytics.regional_analysis import clean_regional_risk_data, aggregate_orders_level
+from ml.regional_model import create_regional_risk_features
+from ml.regional_model import (
     ALL_FEATURES as REGIONAL_FEATURES,
     TARGET_COLUMN as REGIONAL_TARGET,
 )
-from analytics.inventory_supplier.cleaning import clean_inventory_supplier_data
-from ml.inventory_supplier.model_training import (
+from analytics.inventory_analysis import clean_inventory_supplier_data
+from ml.inventory_model import (
     ALL_FEATURES as INVENTORY_FEATURES,
     TARGET_COLUMN as INVENTORY_TARGET,
 )
-from analytics.fuel_weather.cleaning import clean_fuel_weather_data
-from ml.fuel_weather.model_training import (
+from analytics.fuel_analysis import clean_fuel_weather_data
+from ml.fuel_model import (
     ALL_FEATURES as FUEL_FEATURES,
     TARGET_COLUMN as FUEL_TARGET,
 )
@@ -338,7 +341,7 @@ def main() -> None:
     # ---------------- 1. Regional Risk ----------------
     if args.domain in ("all", "regional"):
         print("\nProcessing Regional Risk dataset (DataCoSupplyChainDataset.csv)...")
-        raw_regional = load_raw_dataset("supply_chain")
+        raw_regional = load_regional_data()
         _, ready_reg, stats_reg = prepare_regional_risk_datasets(raw_regional)
         path_reg_ready = PROCESSED_DATA_DIR / "regional_risk_model_ready.csv"
         save_dataset(ready_reg, path_reg_ready, "Regional Risk Model-Ready")
@@ -350,7 +353,7 @@ def main() -> None:
     # ---------------- 2. Inventory & Supplier ----------------
     if args.domain in ("all", "inventory"):
         print("\nProcessing Inventory & Supplier dataset (Retail_Supply_Chain_Analytics_Dataset.csv)...")
-        raw_retail = load_raw_dataset("retail_analytics")
+        raw_retail = load_inventory_data()
         _, ready_inv, stats_inv = prepare_inventory_supplier_datasets(raw_retail)
         path_inv_ready = PROCESSED_DATA_DIR / "inventory_demand_model_ready.csv"
         save_dataset(ready_inv, path_inv_ready, "Inventory Model-Ready")
@@ -362,7 +365,7 @@ def main() -> None:
     # ---------------- 3. Fuel & Weather ----------------
     if args.domain in ("all", "fuel"):
         print("\nProcessing Fuel & Weather dataset (supplyiq_final_dataset_filled_synthetic_fuel_weather.csv)...")
-        raw_fuel = load_raw_dataset("fuel_weather")
+        raw_fuel = load_fuel_data()
         _, ready_fuel, stats_fuel = prepare_fuel_weather_datasets(raw_fuel)
         path_fuel_ready = PROCESSED_DATA_DIR / "fuel_model_ready.csv"
         save_dataset(ready_fuel, path_fuel_ready, "Fuel Model-Ready")

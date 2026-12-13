@@ -6,7 +6,7 @@ import pandas as pd
 from frontend.components.cards import render_disclaimer, render_empty_state, render_metric_card
 from frontend.components.navigation import render_page_header, render_sidebar_header
 from frontend.api import get_api_data, post_api_data
-from shared.data_loader import load_dataset
+from analytics.data_validation import load_dataset
 
 st.set_page_config(page_title="Reports & Exports - SupplyIQ", page_icon="📄", layout="wide")
 render_sidebar_header("reports")
